@@ -1,13 +1,11 @@
 {
   "name": "holdfast-readme-pictures",
   "private": true,
-  "type": "module",
-  "description": "Takes the README's pictures from the running demo and from real command-line sessions, and stages them as glass scenes.",
+  "description": "Takes the README's pictures: straight captures of the live demo, in its dark and light theme.",
   "scripts": {
-    "shots": "./build.sh ../../../bin/holdfast"
+    "shots": "node shots.cjs ../../../pages"
   },
   "devDependencies": {
-    "playwright": "1.65.0",
-    "three": "0.170.0"
+    "playwright": "1.65.0"
   }
 }
