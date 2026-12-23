@@ -1,8 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
+A binary knows its version however it was built, the first hints fit any agent client, and the README shows the real screens. Facts, checks, the store and the agent's four tools are unchanged.
+
+- **A `go install` build knows its version.** A binary built with `go install github.com/gallowforge/holdfast/cmd/holdfast@latest` called itself `dev`. It now reports the module version the Go command recorded in it, on the command line and to the agent's client.
+- **A build without the ledger says where to get one.** `holdfast serve` from a binary that carries no page answers only the API. Its note now says that `go install` builds are made that way, and that the release binaries and `make build` carry the page.
+- **The first hints fit any agent.** `holdfast init` and the empty ledger name `holdfast mcp` as the command an agent's client runs, with Claude Code's line as one example. They used to show only that line.
 - **Selected text and a note's flash keep the hue of the page.** The highlight behind selected text, and the brief wash on a note whose status has just changed, carried the red cast that the hovered row had before 0.1.1.
+- **Release binaries are built with the current Go.** The release and the checks before it used the oldest Go that `go.mod` allows. They now use the current stable release, and the oldest one runs the tests in a job of its own.
+- **`make verify` runs everything CI runs.** Each step of the workflow is one target of the Makefile, so a step can be run alone.
+- **Nothing the page is built with has a known vulnerability.** `npm audit` reported six advisories in an HTML parser that a build plugin depends on. It is now taken at a release that has the fixes. None of it reaches the binary.
+- **The README's pictures are straight captures of the live demo**, in its dark and its light theme, and its terminal sessions are text. `make shots` takes the pictures again.
 
 ## 0.1.1
 
