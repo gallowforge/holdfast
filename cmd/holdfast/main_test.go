@@ -392,7 +392,7 @@ func TestInitCreatesAStoreHereAndSaysWhatIsInIt(t *testing.T) {
 	says(t, "init", got.out, "Created "+path+"\n", "facts.jsonl", "evidence.jsonl", "policy",
 		"this folder and this machine",
 		`holdfast add "The API listens on port 8080" --check "port localhost:8080"`,
-		"claude mcp add holdfast -- holdfast mcp ", "holdfast serve ")
+		"holdfast mcp ", "(Claude Code: claude mcp add holdfast -- holdfast mcp)", "holdfast serve ")
 	lacks(t, "init in a project", got.out, "--global")
 
 	// Everything it says it created is there.

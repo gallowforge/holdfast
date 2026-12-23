@@ -31,8 +31,9 @@ import (
 	"github.com/gallowforge/holdfast/internal/world"
 )
 
-// version is set by the build.
-var version = "dev"
+// noPage is what serve says from a binary that has no ledger page inside.
+const noPage = "holdfast: this binary carries no web interface (go install builds it that way), so only the API answers. " +
+	"The release binaries have the page, and so does \"make build\" in a clone: https://github.com/gallowforge/holdfast/releases"
 
 const usage = `holdfast: a memory for coding agents, where every fact carries its own proof.
 
@@ -307,7 +308,8 @@ func (a *app) cmdInit(args []string) int {
 	}
 	fmt.Fprintln(a.out, "\nNext")
 	fmt.Fprintf(a.out, "  holdfast add%s \"The API listens on port 8080\" --check \"port localhost:8080\"\n", g)
-	fmt.Fprintf(a.out, "  claude mcp add holdfast -- holdfast mcp%s      give Claude Code this memory\n", g)
+	fmt.Fprintf(a.out, "  holdfast mcp%s                                 the command your agent's MCP client runs\n", g)
+	fmt.Fprintf(a.out, "  %s                                             (Claude Code: claude mcp add holdfast -- holdfast mcp%s)\n", strings.Repeat(" ", len(g)), g)
 	fmt.Fprintf(a.out, "  holdfast serve%s                               read the ledger in a browser\n", g)
 	return 0
 }
@@ -1079,7 +1081,7 @@ func (a *app) cmdServe(args []string) int {
 	}()
 	fmt.Fprintf(a.out, "The ledger is open at http://%s  (Ctrl+C to close it)\n", ln.Addr())
 	if !web.Built() {
-		fmt.Fprintln(a.err, "holdfast: this binary was built without the web interface; only the API answers. Build with \"make build\".")
+		fmt.Fprintln(a.err, noPage)
 	}
 	err = srv.Serve(ln)
 	// Serve returns the moment Shutdown begins, while requests are still

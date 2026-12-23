@@ -225,7 +225,7 @@ function Start({ onAdd }: { onAdd(): void }) {
           <Command text={'holdfast add "The API listens on port 8080" --check "port localhost:8080"'} />
         </li>
         <li>
-          <span class="how">From an agent, once it is connected</span>
+          <span class="how">From an agent, once its MCP client runs holdfast mcp. In Claude Code, for example:</span>
           <Command text="claude mcp add holdfast -- holdfast mcp" />
         </li>
         <li>

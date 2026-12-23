@@ -768,7 +768,7 @@ func without() string {
 	if web.Built() {
 		return ""
 	}
-	return "holdfast: this binary was built without the web interface; only the API answers. Build with \"make build\".\n"
+	return noPage + "\n"
 }
 
 func TestServeOpensTheLedgerOfTheProjectUntilInterrupted(t *testing.T) {
