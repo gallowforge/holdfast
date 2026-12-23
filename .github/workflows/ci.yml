@@ -7,6 +7,7 @@ permissions:
   contents: read
 
 jobs:
+  # Each step is one target of the Makefile, and `make verify` runs them all.
   test:
     runs-on: ubuntu-latest
     steps:
@@ -18,34 +19,22 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
-          cache: false   # no go.sum: there are no dependencies to cache
-      - name: the page (typecheck, tests, build)
-        working-directory: web
-        run: |
-          npm ci --no-audit --no-fund
-          npm run typecheck
-          npm test
-          npm run build
+          go-version: stable   # the Go the release binaries are built with
+          cache: false         # no go.sum: there are no dependencies to cache
+      - name: the page, and the binary with the page inside
+        run: make build
+      - name: the page's typecheck and tests
+        run: make page-test
       - name: gofmt
-        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-      - name: vet and test
-        run: |
-          go vet ./...
-          go test -race -count=1 ./...
-      - name: build every release target
-        run: |
-          for t in linux/amd64 linux/arm64 darwin/arm64 darwin/amd64; do
-            CGO_ENABLED=0 GOOS=${t%/*} GOARCH=${t#*/} go build -trimpath -o /dev/null ./cmd/holdfast
-          done
-          CGO_ENABLED=0 go build -trimpath -o bin/holdfast ./cmd/holdfast
+        run: make fmt
+      - name: vet, and the tests with the race detector
+        run: make vet race
+      - name: every release target compiles
+        run: make cross
       - name: the page inside the binary carries no demo code
-        run: |
-          if grep -rqE 'holdfastDemo|holdfast\.wasm|wasm_exec' internal/web/dist; then
-            echo "the embedded page includes the demo's loader"; exit 1
-          fi
+        run: make sealed
       - name: the binary that ships, end to end (command line, MCP server, ledger)
-        run: HOLDFAST_BIN="$PWD/bin/holdfast" go test -count=1 -v ./e2e
+        run: make e2e
       - name: the live demo builds
         run: make pages
       - uses: actions/upload-artifact@v7
@@ -57,6 +46,21 @@ jobs:
   # tests run there too before a macOS binary is published.
   macos:
     runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - name: vet and test
+        run: |
+          go vet ./...
+          go test -count=1 ./...
+
+  # go.mod names the oldest Go the module builds with, which is what a person
+  # running "go install" may have. The tests run on that one too.
+  oldest-go:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7

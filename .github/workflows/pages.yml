@@ -37,7 +37,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version: stable
           cache: false
       - uses: actions/configure-pages@v6
       - name: build the demo site

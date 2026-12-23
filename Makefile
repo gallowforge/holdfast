@@ -1,14 +1,17 @@
-# make            build the page, then the binary with the page inside
-# make test       Go and page tests
-# make release    static binaries for Linux and macOS in dist/
+# make            build the page, then the binary with the page inside (bin/holdfast)
+# make verify     everything CI runs, in the same order
+# make test       the Go tests with the race detector, and the page's typecheck and tests
+# make release    static binaries for Linux and macOS in dist/, with their checksums
 # make pages      the live demo as a static site in pages/ (the engine as WebAssembly)
-# make shots      the README's pictures: the running demo and real command-line sessions, staged as glass
+# make shots      the README's pictures, captured from the running demo
+# make vuln       known vulnerabilities in the Go code and in the page's packages (needs the network)
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
 TARGETS := linux/amd64 linux/arm64 darwin/arm64 darwin/amd64
 export CGO_ENABLED = 0
 
-.PHONY: all ui build test pages release shots
+.PHONY: all ui build test verify page-test fmt vet race cross sealed e2e leaks vuln pages release shots
+.NOTPARALLEL:
 
 all: build
 
@@ -18,10 +21,51 @@ ui:
 build: ui
 	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/holdfast ./cmd/holdfast
 
-test:
-	go vet ./...
-	CGO_ENABLED=1 go test -race ./...    # the race detector needs cgo; builds stay static
+test: vet race page-test
+
+# Each target below is one step of .github/workflows/ci.yml, and verify is all
+# of them in CI's order. What CI adds is the Go tests on macOS and on the
+# oldest Go that go.mod allows.
+verify: build page-test fmt vet race cross sealed e2e pages leaks
+	@echo "verify: every check passed"
+
+page-test:
 	cd web && npm run typecheck && npm test
+
+fmt:
+	@test -z "$$(gofmt -l .)" || { echo "gofmt would change:"; gofmt -l .; exit 1; }
+
+vet:
+	go vet ./...
+
+race:
+	CGO_ENABLED=1 go test -race -count=1 ./...    # the race detector needs cgo; builds stay static
+
+cross:
+	set -e; for t in $(TARGETS); do \
+		GOOS=$${t%/*} GOARCH=$${t#*/} go build -trimpath -o /dev/null ./cmd/holdfast; \
+	done
+
+# The page inside the binary must carry none of the live demo's loader.
+sealed:
+	@test -f internal/web/dist/index.html || { echo "the page is not built: run make build"; exit 1; }
+	@if grep -rqE 'holdfastDemo|holdfast\.wasm|wasm_exec' internal/web/dist; then \
+		echo "the embedded page includes the demo's loader"; exit 1; \
+	fi
+
+# The binary that ships, driven from outside: the command line, the MCP server and the ledger.
+e2e:
+	@test -x bin/holdfast || { echo "there is no bin/holdfast: run make build"; exit 1; }
+	HOLDFAST_BIN="$(CURDIR)/bin/holdfast" go test -count=1 ./e2e
+
+# CI scans the whole history in a container; here the scan runs when gitleaks is installed.
+leaks:
+	@if command -v gitleaks >/dev/null; then gitleaks git --no-banner --redact .; \
+	else echo "gitleaks is not installed: skipped here, CI runs it"; fi
+
+vuln:
+	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+	cd web && npm audit
 
 # The page on its own, with the engine compiled for the browser where the
 # server would be. wasm_exec.js is Go's loader and has to come from the Go
@@ -37,7 +81,7 @@ release: ui
 	set -e; for t in $(TARGETS); do \
 		GOOS=$${t%/*} GOARCH=$${t#*/} go build -trimpath -ldflags '$(LDFLAGS)' -o dist/holdfast-$${t%/*}-$${t#*/} ./cmd/holdfast; \
 	done
-	cd dist && sha256sum holdfast-* > SHA256SUMS
+	cd dist && { if command -v sha256sum >/dev/null; then sha256sum holdfast-*; else shasum -a 256 holdfast-*; fi; } > SHA256SUMS
 
-shots: build
-	cd docs/readme/src && npm ci --no-audit --no-fund && ./build.sh ../../../bin/holdfast
+shots: pages
+	cd docs/readme/src && npm ci --no-audit --no-fund && node shots.cjs ../../../pages
