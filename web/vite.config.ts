@@ -5,7 +5,9 @@ import { defineConfig } from 'vitest/config'
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url))
 
-const SITE = 'https://gallowforge.github.io/holdfast/'
+// The address people and crawlers are given for the demo. GitHub Pages hosts the
+// files; the page says where it lives.
+const SITE = 'https://gallowforge.dev/holdfast/'
 const TITLE = 'Holdfast live demo'
 const ABOUT =
   'Holdfast is a memory for AI coding agents in which every fact carries its own proof. This is its real interface on a pretend machine: change the machine and watch which facts stop being true.'
@@ -36,6 +38,7 @@ function demoSite(): Plugin {
         return {
           html: html.replace(robots, '').replace(title, `<title>${TITLE}</title>`),
           tags: [
+            { tag: 'link', attrs: { rel: 'canonical', href: SITE }, injectTo: 'head' as const },
             meta('name', 'description', ABOUT),
             meta('property', 'og:type', 'website'),
             meta('property', 'og:title', TITLE),

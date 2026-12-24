@@ -1,6 +1,6 @@
 # Agents
 
-Holdfast reaches an agent through the Model Context Protocol: the agent's client starts `holdfast mcp` and talks to it over standard input and output. This page shows how to connect Claude Code, Cursor, Codex CLI and any other MCP client, the flags of `holdfast mcp`, the protocol revisions it speaks, the instructions it gives the agent, the four tools and their arguments, and a paragraph to paste into `CLAUDE.md` or `AGENTS.md`. What a check is, is in [Checks](checks.md). What the agent may touch is in [Policy](policy.md). The model is in [How it works](how-it-works.md), and the short tour is in the [README](../README.md).
+Holdfast reaches an agent through the Model Context Protocol: the agent's client starts `holdfast mcp` and talks to it over standard input and output. This page shows how to connect Claude Code, Cursor, Codex CLI, Claude Desktop and any other MCP client, where the server is listed in the MCP Registry, the flags of `holdfast mcp`, the protocol revisions it speaks, the instructions it gives the agent, the four tools and their arguments, and a paragraph to paste into `CLAUDE.md` or `AGENTS.md`. What a check is, is in [Checks](checks.md). What the agent may touch is in [Policy](policy.md). The model is in [How it works](how-it-works.md), and the short tour is in the [README](../README.md).
 
 ## Before you connect
 
@@ -97,6 +97,33 @@ args = ["mcp"]
 `codex mcp list` shows the configured servers, and `/mcp` shows the active ones inside the Codex terminal interface.
 
 Two optional keys of that table matter here. `cwd` sets the folder the server is started in. `tool_timeout_sec` is how long Codex waits for one tool call, 60 seconds by default; a `verify` of every fact may take up to 90 seconds (see [time budgets](how-it-works.md#time-budgets)), so raise it if you have many slow checks.
+
+## Claude Desktop, and other clients that install bundles
+
+Vendor documentation: <https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop>
+
+Every release carries `holdfast.mcpb`, an [MCP bundle](https://github.com/modelcontextprotocol/mcpb): a zip with a manifest, the four release binaries and a short script that starts the one for the machine it is on. A client that installs bundles needs nothing on your `PATH`. The bundle runs on Linux and macOS, amd64 and arm64.
+
+In Claude Desktop:
+
+1. Download [`holdfast.mcpb`](https://github.com/gallowforge/holdfast/releases/latest/download/holdfast.mcpb) from the latest release.
+2. Open Settings, then Desktop app, and select Manage beside Extensions. In the older layout it is Settings, then Extensions.
+3. Select Advanced settings, and in the Extension Developer section select Install Extension.
+4. Choose the file. The client asks for the **Project folder**, the project this memory is about.
+
+The manifest has the client start `holdfast mcp --dir` with the folder you chose, so the facts are kept in `.holdfast` inside that folder, whichever folder the client starts the server in.
+
+The tests of this repository unpack the bundle and start it the way the bundle format describes, with the suite's own client. Claude Desktop itself is not run there.
+
+## The MCP Registry
+
+Holdfast is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.gallowforge/holdfast`. The registry holds no files. Its entry names the bundle of the newest release, by the address of the file in that release, and gives the file's SHA-256 for a client to check the download against:
+
+```console
+$ curl https://registry.modelcontextprotocol.io/v0.1/servers/io.github.gallowforge%2Fholdfast/versions/latest
+```
+
+Each release publishes its own entry: the workflow attaches the bundle to the release, takes the checksum of the attached file and publishes `server.json` with it.
 
 ## Any other MCP client
 

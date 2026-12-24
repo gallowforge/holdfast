@@ -8,7 +8,7 @@ A memory for coding agents in which every fact carries a check that proves it.
 [![Go Reference](https://pkg.go.dev/badge/github.com/gallowforge/holdfast.svg)](https://pkg.go.dev/github.com/gallowforge/holdfast)
 
 <p align="center">
-<a href="https://gallowforge.github.io/holdfast/">
+<a href="https://gallowforge.dev/holdfast/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp">
     <img src="docs/readme/hero-light.webp" alt="The Holdfast ledger in the live demo, for a pretend project called atlas. The API has been stopped on the pretend machine, the headline reads 2 facts are no longer true, and the two facts are struck through with what each check found: localhost:8080 does not accept connections, and the health endpoint did not answer. On the right, a notes file still says the API listens on port 8080, and Holdfast answers the same question with BROKEN. The picture is a loop: the API is started again and every check holds, then it is stopped and the two facts break again." width="840">
@@ -16,7 +16,7 @@ A memory for coding agents in which every fact carries a check that proves it.
 </a>
 </p>
 
-<p align="center"><a href="https://gallowforge.github.io/holdfast/"><b>Live demo</b></a> &nbsp;·&nbsp; <a href="#quickstart"><b>Quickstart</b></a> &nbsp;·&nbsp; <a href="#how-it-works">How it works</a> &nbsp;·&nbsp; <a href="docs/checks.md">Checks</a> &nbsp;·&nbsp; <a href="docs/policy.md">Policy</a> &nbsp;·&nbsp; <a href="docs/agents.md">Agents</a> &nbsp;·&nbsp; <a href="#how-it-is-tested">Tests</a></p>
+<p align="center"><a href="https://gallowforge.dev/holdfast/"><b>Live demo</b></a> &nbsp;·&nbsp; <a href="#quickstart"><b>Quickstart</b></a> &nbsp;·&nbsp; <a href="#how-it-works">How it works</a> &nbsp;·&nbsp; <a href="docs/checks.md">Checks</a> &nbsp;·&nbsp; <a href="docs/policy.md">Policy</a> &nbsp;·&nbsp; <a href="docs/agents.md">Agents</a> &nbsp;·&nbsp; <a href="#how-it-is-tested">Tests</a></p>
 
 A coding agent keeps notes between sessions: the port the API listens on, the Go version, how a release is cut. Each note is right on the day it is written. Then someone upgrades Go, renames the release target or moves the database, nothing tells the notes, and the next session acts on something that stopped being true weeks ago.
 
@@ -26,10 +26,10 @@ A coding agent keeps notes between sessions: the port the API listens on, the Go
 
 A notes file goes on saying "Go is pinned to 1.24" for as long as nobody edits it. In Holdfast the same sentence is stored with the check `contains go.mod "go 1.24"`, and when the agent asks about the Go version, that check runs first. A check that reads a file runs on every recall; an answer from the network or from a command is reused for up to 30 seconds. So HOLDS means proved moments ago, and BROKEN arrives with what was found instead, when the fact last held, and a plain instruction not to rely on it.
 
-The [live demo](https://gallowforge.github.io/holdfast/) puts the two side by side: change the pretend machine, ask the question, and compare what a notes file answers with what Holdfast answers. Here Go has been upgraded to 1.25 and nobody was told:
+The [live demo](https://gallowforge.dev/holdfast/) puts the two side by side: change the pretend machine, ask the question, and compare what a notes file answers with what Holdfast answers. Here Go has been upgraded to 1.25 and nobody was told:
 
 <p align="center">
-<a href="https://gallowforge.github.io/holdfast/">
+<a href="https://gallowforge.dev/holdfast/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/recall-dark.webp">
     <img src="docs/readme/recall-light.webp" alt="The ledger and the recall pane of the live demo after Go was upgraded to 1.25. The headline reads 1 fact is no longer true, and the fact Go is pinned to 1.24 is struck through with proof failed: go.mod does not contain go 1.24. On the right, the question Which Go version does the project use? has two answers. The notes file still says Go is pinned to 1.24, marked No longer true, nothing in the file says so. Holdfast answers BROKEN, with the failed proof, the check, and the advice not to rely on it." width="840">
@@ -117,7 +117,7 @@ Holdfast is not the only memory that cares about staleness: some scan for drift,
 
 ## Quickstart
 
-The quickest look is the [live demo](https://gallowforge.github.io/holdfast/): the real ledger in a browser tab, on a pretend project whose machine you can change. Nothing is installed and nothing is sent anywhere.
+The quickest look is the [live demo](https://gallowforge.dev/holdfast/): the real ledger in a browser tab, on a pretend project whose machine you can change. Nothing is installed and nothing is sent anywhere.
 
 To run it yourself, take the binary for your system from the [releases page](https://github.com/gallowforge/holdfast/releases/latest). There are four: Linux and macOS, each for amd64 and arm64. These lines pick the right one, check it against the published checksums and put it on your path:
 
@@ -131,7 +131,7 @@ sudo install -m 755 "holdfast-$os-$arch" /usr/local/bin/holdfast    # or any fol
 holdfast serve --demo        # the same demo, served from your machine
 ```
 
-The binary is static and needs nothing else on the machine. With Go 1.24 or newer, `go install github.com/gallowforge/holdfast/cmd/holdfast@latest` works too. It builds the command line and the MCP server but not the browser ledger, because the page is built with Node and is not kept in the repository; `holdfast serve` from such a build answers only the API, and says so. The release binaries carry the page.
+The binary is static and needs nothing else on the machine. With [Homebrew](https://brew.sh), on macOS or Linux, `brew install gallowforge/tap/holdfast` installs the same release binary, and `brew upgrade` follows new releases. With Go 1.24 or newer, `go install github.com/gallowforge/holdfast/cmd/holdfast@latest` works too. It builds the command line and the MCP server but not the browser ledger, because the page is built with Node and is not kept in the repository; `holdfast serve` from such a build answers only the API, and says so. The release binaries carry the page.
 
 ### The whole idea in a minute
 
@@ -195,6 +195,12 @@ Then tell the agent's MCP client to run `holdfast mcp`. It is a local process on
 | Codex CLI | `codex mcp add holdfast -- holdfast mcp` |
 | Cursor, and most other clients | an `mcpServers` entry with the command `holdfast` and the argument `mcp` |
 
+### Install as an MCP server
+
+Holdfast is in the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.gallowforge/holdfast`. A client or a catalogue that reads the registry finds it under that name, with the current version, the file to install and that file's SHA-256; [this address](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.gallowforge%2Fholdfast/versions/latest) returns the entry.
+
+The file is `holdfast.mcpb`, an MCP bundle that every release carries: one file for Linux and macOS on amd64 and arm64, with nothing to put on your `PATH`. A client that installs bundles asks once for the project folder and starts the server on it. In Claude Desktop that is Settings, Desktop app, Manage beside Extensions, Advanced settings, Install Extension, and then the file. The clients in the table above are set up with a command instead, and use the binary.
+
 [docs/agents.md](docs/agents.md) has each of these in full, and what to do when a client starts the server in another folder. The agent gets four tools, `remember`, `recall`, `verify` and `retract`, and a short instruction on when to use each: recall before relying on something it believes about the project, remember with a check whenever the fact can be tested. For an agent without MCP, `holdfast brief` prints a proved summary to hand over when a session starts. `holdfast serve` opens the ledger for your own project.
 
 ### Build from source
@@ -204,7 +210,7 @@ Needs Go 1.24 or newer, Node 22 or newer for the page, and `make`.
 ```bash
 git clone https://github.com/gallowforge/holdfast.git && cd holdfast
 make            # builds the page, then bin/holdfast with the page inside
-make verify     # everything CI runs: tests, formatting, every release target, the end-to-end scenarios, the demo
+make verify     # everything CI runs: tests, formatting, every release target, the MCP bundle, the end-to-end scenarios, the demo
 make pages      # the live demo as a static site, with the engine as WebAssembly
 make shots      # this README's pictures, captured from the live demo (needs a Chromium for Playwright, and ImageMagick)
 ```
@@ -233,10 +239,12 @@ The longer account is in [docs/how-it-works.md](docs/how-it-works.md).
 
 | Suite | Count | Command |
 | --- | --- | --- |
-| Go tests, with the race detector | 1,620 test cases, all passing, none skipped: 494 test functions with 582 named sub-cases, and 5 fuzz targets whose 539 seed inputs run as cases | `make race` |
+| Go tests, with the race detector | 1,661 test cases, all passing, none skipped: 511 test functions with 606 named sub-cases, and 5 fuzz targets whose 539 seed inputs run as cases | `make race` |
 | Fuzz targets | 5: the check grammar and its word splitting, the MCP transport and its line reader, and the web API's dispatcher | `go test -fuzz=FuzzParseCheck ./internal/fact` |
 | The page | 37 tests in 4 files, and a typecheck: its reading of statuses, ages and evidence, and the check grammar it shows, guarded against drifting from the engine's | `make page-test` |
-| End to end | 5 scenarios against the binary that ships: a person at the command line, an agent over the pipe with and without a handshake, facts travelling through `git clone` while the proof stays home, and the ledger answering only its own page | `make e2e` |
+| End to end | 6 scenarios against the binary that ships: a person at the command line, an agent over the pipe with and without a handshake, a client that installs the MCP bundle, facts travelling through `git clone` while the proof stays home, and the ledger answering only its own page | `make e2e` |
+| What a release publishes | the four binaries and the MCP bundle built from them, with their checksums; then that bundle is unpacked and started the way an MCP client does it | `make release bundle-test` |
+| The entry for the MCP Registry | the registry is asked whether it would accept `server.json`, against its published schema and its own rules; nothing is published | `make registry` |
 | Every release target compiles | linux and darwin, amd64 and arm64 | `make cross` |
 | No demo code in the binary | the page inside the binary is searched for the demo's loader | `make sealed` |
 | The live demo builds | the page and the engine as WebAssembly | `make pages` |
@@ -245,7 +253,7 @@ The longer account is in [docs/how-it-works.md](docs/how-it-works.md).
 | The Go tests on macOS | file locking and path resolution differ there | CI only |
 | The Go tests on Go 1.24 | the oldest Go that `go.mod` allows | CI only |
 
-The Go count is the number of `=== RUN` lines printed by `go test ./... -v`; the 5 end-to-end scenarios are among them, and run a second time against the built binary. What the tests cover: the check grammar and every kind of check, path and network confinement, the policy and its approval, the journal and its locking between processes, recall and its ranking, the time budgets, both forms of the MCP protocol, the web API and its protections, the demo's pretend machine, and the command line. Each issue found in review before the first release is held by a regression test, in the `review_test.go` and `audit_test.go` files.
+The Go count is the number of `=== RUN` lines printed by `go test ./... -v`; the 6 end-to-end scenarios are among them, and run a second time against the built binary. What the tests cover: the check grammar and every kind of check, path and network confinement, the policy and its approval, the journal and its locking between processes, recall and its ranking, the time budgets, both forms of the MCP protocol, the web API and its protections, the demo's pretend machine, the command line, and the MCP bundle with the script that picks its binary. Each issue found in review before the first release is held by a regression test, in the `review_test.go` and `audit_test.go` files.
 
 ## Limits
 
@@ -253,7 +261,7 @@ The Go count is the number of `=== RUN` lines printed by `go test ./... -v`; the
 - **A check proves what it tests and nothing more.** `port localhost:8080` proves that something accepts connections there, not that it is your API. Write the check that would fail if the claim were false.
 - **Recall matches words.** There is no model and no embedding, so `database` does not find a fact that says only `Postgres`. Tags make a fact findable under the words people use.
 - **Some facts cannot be tested.** They are kept as notes, marked UNPROVEN, and go stale. Holdfast does not pretend to prove them.
-- **MCP over stdio only.** There is no HTTP transport. The server is tested by the suite's own client over a real pipe; the client setups in [docs/agents.md](docs/agents.md) follow each vendor's documentation, and no third-party client runs in CI.
+- **MCP over stdio only.** There is no HTTP transport. The server is tested by the suite's own client over a real pipe, and so is the MCP bundle, which that client unpacks and starts on Linux; the client setups in [docs/agents.md](docs/agents.md) follow each vendor's documentation, and no third-party client runs in CI.
 - **One project, one machine at a time.** Facts travel through git. There is no server, no sync and no account, and proof is never shared between machines.
 - **The ledger has no login.** It listens on loopback only. `--expose` puts it on the network for anyone who can reach it.
 - **An agent that has a shell can do what a shell can**, including editing the policy. The policy keeps the memory from being a way around your agent's own permissions; it is not a sandbox. [SECURITY.md](SECURITY.md) spells out both sides.
@@ -310,4 +318,4 @@ Issues and pull requests are welcome, especially a new kind of check, or the set
 
 How checks are confined, and where the protection ends, is in [SECURITY.md](SECURITY.md); report a vulnerability privately to the address there. Changes are listed in [CHANGELOG.md](CHANGELOG.md). The licence is [MIT](LICENSE).
 
-Made by Ali Husain: [gallowforge.github.io](https://gallowforge.github.io).
+Made by Ali Husain: [gallowforge.dev](https://gallowforge.dev).

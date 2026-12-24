@@ -1,6 +1,6 @@
 name: pages
 
-# The live demo at https://gallowforge.github.io/holdfast/: the page as a static site, with
+# The live demo at https://gallowforge.dev/holdfast/: the page as a static site, with
 # the engine itself compiled to WebAssembly where the server would be, proving its facts
 # against a pretend machine inside the visitor's tab.
 # It goes out only from a commit on main that ci has passed; release.yml starts it again
