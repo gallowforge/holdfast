@@ -2,6 +2,7 @@
 
 Not released yet. The binary is unchanged.
 
+- **There is a CONTRIBUTING.md.** It has the first change step by step, where things are in the repository, how the tests are organised, what CI runs, and what a change needs before it is merged.
 - **The tests are themselves tested.** `make mutation` changes the code under `internal/` in 1,326 small ways, one at a time, and runs the tests against each. The first run found 55 changes that no test noticed and that mattered. 36 new test cases close them, and `docs/mutation-testing.md` gives the result and the reason for each of the 42 changes that are left, none of which a test could see. A workflow runs it every week and fails when fewer than 95% are noticed.
 
 ## 0.2.2

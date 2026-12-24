@@ -312,7 +312,7 @@ The same engine is compiled to WebAssembly (<code>make pages</code>) and runs in
 
 ## Contributing
 
-Issues and pull requests are welcome, especially a new kind of check, or the setup for an agent that [docs/agents.md](docs/agents.md) does not cover yet. Run `make verify` first, and keep demo data obviously fake. The pictures in this README are straight captures of the live demo, taken by [`docs/readme/src/shots.cjs`](docs/readme/src/shots.cjs); `make shots` takes them again.
+Issues and pull requests are welcome, especially a new kind of check, or the setup for an agent that [docs/agents.md](docs/agents.md) does not cover yet. Run `make verify` first, and keep demo data obviously fake. [CONTRIBUTING.md](CONTRIBUTING.md) has the first change step by step, where things are, and how the tests are organised. The pictures in this README are straight captures of the live demo, taken by [`docs/readme/src/shots.cjs`](docs/readme/src/shots.cjs); `make shots` takes them again.
 
 ## Security, changelog, licence
 
