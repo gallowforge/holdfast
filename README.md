@@ -239,7 +239,7 @@ The longer account is in [docs/how-it-works.md](docs/how-it-works.md).
 
 | Suite | Count | Command |
 | --- | --- | --- |
-| Go tests, with the race detector | 1,661 test cases, all passing, none skipped: 511 test functions with 606 named sub-cases, and 5 fuzz targets whose 539 seed inputs run as cases | `make race` |
+| Go tests, with the race detector | 1,697 test cases, all passing, none skipped: 540 test functions with 613 named sub-cases, and 5 fuzz targets whose 539 seed inputs run as cases | `make race` |
 | Fuzz targets | 5: the check grammar and its word splitting, the MCP transport and its line reader, and the web API's dispatcher | `go test -fuzz=FuzzParseCheck ./internal/fact` |
 | The page | 37 tests in 4 files, and a typecheck: its reading of statuses, ages and evidence, and the check grammar it shows, guarded against drifting from the engine's | `make page-test` |
 | End to end | 6 scenarios against the binary that ships: a person at the command line, an agent over the pipe with and without a handshake, a client that installs the MCP bundle, facts travelling through `git clone` while the proof stays home, and the ledger answering only its own page | `make e2e` |
