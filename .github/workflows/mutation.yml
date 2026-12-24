@@ -22,7 +22,8 @@ jobs:
           go-version: stable
           cache: false         # no go.sum: there are no dependencies to cache
       # The same command as on a desktop: the tool at the version the Makefile
-      # names, the same packages, and the same floor under the score.
+      # names, the same packages, the same floor under the score, and the same
+      # limits on each run of the tests (two minutes, 2 GB, GOMEMLIMIT).
       - name: the tests notice a small change to the code
         run: make mutation
       - uses: actions/upload-artifact@v7

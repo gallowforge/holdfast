@@ -80,9 +80,16 @@ vuln:
 # The tool is built into bin/ at a fixed version and is not a dependency of the
 # module. One of the changes makes a test of the store drop an empty .lock
 # file beside itself, which is removed again here.
+#
+# A change can turn a loop that ends into one that does not, so every run of
+# the tests is held: to two minutes at most, and to 2 GB of memory, with Go's
+# own collector told to stay under 1 GiB. A change that is cut off that way is
+# listed as timed out or as errored, never as killed.
 mutation:
 	GOBIN="$(CURDIR)/bin" go install $(GREMLINS)
-	nice -n 10 bin/gremlins unleash --workers 5 --threshold-efficacy $(MUTATION_FLOOR) \
+	GOMEMLIMIT=1GiB nice -n 10 bin/gremlins unleash --workers 3 \
+		--timeout-coefficient 5 --timeout-max 2m --test-memory-limit 2G \
+		--threshold-efficacy $(MUTATION_FLOOR) \
 		--output bin/mutation.json ./internal; status=$$?; rm -f internal/store/.lock; exit $$status
 
 # The page on its own, with the engine compiled for the browser where the
