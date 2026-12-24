@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.2
+
+Holdfast is listed in the official MCP Registry, and a release carries the bundle the registry points at. The binaries, facts, checks, the store and the agent's four tools are unchanged.
+
+- **The server is in the official MCP Registry as `io.github.gallowforge/holdfast`.** A client or a catalogue that reads the registry finds it there, with the version, the file to install and that file's SHA-256.
+- **A release has an MCP bundle, `holdfast.mcpb`.** It is one file for every machine a release is built for: the four binaries and a short script that starts the one for the system and processor it is on. A client that installs bundles asks for the project folder once and starts `holdfast mcp --dir` on it. `SHA256SUMS` lists the bundle with the binaries.
+- **The release publishes the entry itself.** The workflow builds the bundle, attaches it to the release, writes the checksum of the attached file into `server.json` and publishes that, signed in with the workflow's own GitHub identity, so no token is stored anywhere. A run that is started again changes nothing: a bundle that is already attached is kept, and a version that is already in the registry is left as it is.
+- **A tag has to be the version the repository names.** The newest heading of this file, `server.json` and the bundle's manifest must agree, which a test checks on every push, and the release stops before it builds anything when the tag is another version.
+- **`make release` builds the bundle, and `make registry` validates the entry** with the registry's own tool, at a pinned version whose download is checked against a SHA-256 kept in the repository.
+- **Homebrew is in the README.** `brew install gallowforge/tap/holdfast` installs the release binary on macOS and Linux.
+- **The live demo is at gallowforge.dev/holdfast.** The README links there, and the demo page names that address as its own, in a canonical link and in the card shown when it is shared.
+
 ## 0.2.1
 
 "Checked just now" means only that the check ran in the call, a client that does not wait for the handshake keeps its name, and the documents show what the tool prints. Facts, checks, the store and the agent's four tools are unchanged.

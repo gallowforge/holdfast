@@ -153,21 +153,26 @@ type agent struct {
 // serveAgent starts "holdfast mcp" in the project, as the named agent.
 func (p *project) serveAgent(as string) *agent {
 	p.t.Helper()
-	cmd := p.command("mcp", "--as", as)
+	return startAgent(p.t, p.command("mcp", "--as", as))
+}
+
+// startAgent starts a server and holds the far end of its pipe.
+func startAgent(t *testing.T, cmd *exec.Cmd) *agent {
+	t.Helper()
 	in, err := cmd.StdinPipe()
 	if err != nil {
-		p.t.Fatal(err)
+		t.Fatal(err)
 	}
 	out, err := cmd.StdoutPipe()
 	if err != nil {
-		p.t.Fatal(err)
+		t.Fatal(err)
 	}
-	a := &agent{t: p.t, cmd: cmd, in: in, out: bufio.NewReaderSize(out, 1<<20), errs: &bytes.Buffer{}}
+	a := &agent{t: t, cmd: cmd, in: in, out: bufio.NewReaderSize(out, 1<<20), errs: &bytes.Buffer{}}
 	cmd.Stderr = a.errs
 	if err := cmd.Start(); err != nil {
-		p.t.Fatal(err)
+		t.Fatal(err)
 	}
-	p.t.Cleanup(func() {
+	t.Cleanup(func() {
 		if cmd.ProcessState == nil {
 			cmd.Process.Kill()
 			cmd.Wait()

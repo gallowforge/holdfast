@@ -39,17 +39,92 @@ jobs:
         with:
           go-version: stable
           cache: false
+      # A tag pushed on the wrong commit stops here, before anything is built.
+      - name: the tag is the version the repository names
+        run: go run ./tools/bundle -tag "$GITHUB_REF_NAME"
       - name: build
-        run: make release VERSION=${GITHUB_REF_NAME}
+        run: make release VERSION="$GITHUB_REF_NAME"
+      # The MCP Registry keeps the checksum of a version's bundle for good, so a
+      # bundle that is published never changes. When this run is started again,
+      # the bundle the release already has is the one that is tested and
+      # listed, and the one built just now is dropped.
+      - name: keep a bundle that is already published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx holdfast.mcpb; then
+            gh release download "$GITHUB_REF_NAME" --pattern holdfast.mcpb --dir dist --clobber
+            go run ./tools/bundle -stamp
+            make sums
+            echo "BUNDLE_KEPT=yes" >> "$GITHUB_ENV"
+          fi
+      - name: the bundle, installed and started as an MCP client does it
+        run: make bundle-test
       - name: publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # this version's section of the changelog, without its heading
-          notes=$(awk -v want="## ${GITHUB_REF_NAME#v}" '/^## / { on = ($0 == want); next } on' CHANGELOG.md)
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            && gh release upload "$GITHUB_REF_NAME" dist/* --clobber \
-            || gh release create "$GITHUB_REF_NAME" dist/* --title "Holdfast $GITHUB_REF_NAME" --notes "$notes"
+          files=(dist/holdfast-* dist/SHA256SUMS)
+          if [ -z "${BUNDLE_KEPT:-}" ]; then files+=(dist/holdfast.mcpb); fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            # this version's section of the changelog, without its heading
+            notes=$(awk -v want="## ${GITHUB_REF_NAME#v}" '/^## / { on = ($0 == want); next } on' CHANGELOG.md)
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "Holdfast $GITHUB_REF_NAME" --notes "$notes"
+          fi
+
+  # The entry in the official MCP Registry. The registry keeps no files: it
+  # keeps server.json, which points at the bundle in the release and gives its
+  # SHA-256. The checksum published is that of the file the release serves,
+  # downloaded here from the address server.json names.
+  #
+  # The job signs in with the identity GitHub gives this run (OIDC). The
+  # registry grants io.github.gallowforge/* to workflows of that account's
+  # repositories, so there is no token to store. --skip-existing makes a second
+  # run harmless: a version that is already listed with the same content is
+  # left as it is.
+  registry:
+    needs: binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.41
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - name: the bundle as the release serves it, and its checksum
+        run: |
+          go run ./tools/bundle -tag "$GITHUB_REF_NAME"
+          mkdir -p dist
+          curl --fail --location --silent --show-error --retry 5 --retry-all-errors \
+            --output dist/holdfast.mcpb "$(jq -r '.packages[0].identifier' server.json)"
+          go run ./tools/bundle -stamp
+      # The registry's own tool, at a pinned release, with its signature checked
+      # before it is unpacked. These two steps are the ones its documentation gives.
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+      - name: publish to the MCP Registry
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish --skip-existing dist/server.json
 
   # the live demo shows the version of the latest release, so it is built again once there is one
   demo:

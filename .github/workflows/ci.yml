@@ -35,6 +35,12 @@ jobs:
         run: make sealed
       - name: the binary that ships, end to end (command line, MCP server, ledger)
         run: make e2e
+      - name: what a release publishes (the binaries, the MCP bundle, the checksums)
+        run: make release
+      - name: the bundle, installed and started as an MCP client does it
+        run: make bundle-test
+      - name: the MCP Registry would accept server.json
+        run: make registry
       - name: the live demo builds
         run: make pages
       - uses: actions/upload-artifact@v7

@@ -1,0 +1,26 @@
+#!/bin/sh
+# The bundle carries one Holdfast binary for each system and processor a
+# release is built for. This starts the one for the machine it is on.
+set -eu
+
+dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+
+case "$(uname -s)" in
+  Linux) os=linux ;;
+  Darwin) os=darwin ;;
+  *)
+    echo "holdfast: this bundle has no binary for $(uname -s); it runs on Linux and macOS" >&2
+    exit 1
+    ;;
+esac
+
+case "$(uname -m)" in
+  x86_64 | amd64) cpu=amd64 ;;
+  arm64 | aarch64) cpu=arm64 ;;
+  *)
+    echo "holdfast: this bundle has no binary for $(uname -m); it runs on amd64 and arm64" >&2
+    exit 1
+    ;;
+esac
+
+exec "$dir/holdfast-$os-$cpu" "$@"

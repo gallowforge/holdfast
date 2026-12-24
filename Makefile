@@ -1,7 +1,8 @@
 # make            build the page, then the binary with the page inside (bin/holdfast)
 # make verify     everything CI runs, in the same order
 # make test       the Go tests with the race detector, and the page's typecheck and tests
-# make release    static binaries for Linux and macOS in dist/, with their checksums
+# make release    static binaries for Linux and macOS in dist/, the MCP bundle that holds them, and their checksums
+# make registry   ask the MCP Registry whether it would accept server.json (needs the network)
 # make pages      the live demo as a static site in pages/ (the engine as WebAssembly)
 # make shots      the README's pictures, captured from the running demo
 # make vuln       known vulnerabilities in the Go code and in the page's packages (needs the network)
@@ -10,7 +11,8 @@ LDFLAGS := -s -w -X main.version=$(VERSION)
 TARGETS := linux/amd64 linux/arm64 darwin/arm64 darwin/amd64
 export CGO_ENABLED = 0
 
-.PHONY: all ui build test verify page-test fmt vet race cross sealed e2e leaks vuln pages release shots
+.PHONY: all ui build test verify page-test fmt vet race cross sealed e2e leaks vuln pages \
+	release binaries bundle sums bundle-test registry shots
 .NOTPARALLEL:
 
 all: build
@@ -26,7 +28,7 @@ test: vet race page-test
 # Each target below is one step of .github/workflows/ci.yml, and verify is all
 # of them in CI's order. What CI adds is the Go tests on macOS and on the
 # oldest Go that go.mod allows.
-verify: build page-test fmt vet race cross sealed e2e pages leaks
+verify: build page-test fmt vet race cross sealed e2e release bundle-test registry pages leaks
 	@echo "verify: every check passed"
 
 page-test:
@@ -76,12 +78,36 @@ pages:
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" pages/wasm_exec.js
 	cp docs/readme/social.png pages/social.png
 
-release: ui
+# What a release publishes: the binaries, the bundle built from them, and the
+# checksums of both.
+release: binaries bundle sums
+
+binaries: ui
 	mkdir -p dist
 	set -e; for t in $(TARGETS); do \
 		GOOS=$${t%/*} GOARCH=$${t#*/} go build -trimpath -ldflags '$(LDFLAGS)' -o dist/holdfast-$${t%/*}-$${t#*/} ./cmd/holdfast; \
 	done
-	cd dist && { if command -v sha256sum >/dev/null; then sha256sum holdfast-*; else shasum -a 256 holdfast-*; fi; } > SHA256SUMS
+
+# The MCP bundle is one file an MCP client installs the server from: the four
+# binaries and a script that starts the one for the machine it is on. Beside
+# it goes dist/server.json, the entry for the MCP Registry: the server.json of
+# this repository with the bundle's checksum, which exists only now.
+bundle:
+	go run ./tools/bundle -dist dist
+
+sums:
+	cd dist && { if command -v sha256sum >/dev/null; then sha256sum holdfast-* holdfast.mcpb; else shasum -a 256 holdfast-* holdfast.mcpb; fi; } > SHA256SUMS
+
+# The bundle in dist, unpacked and started the way an MCP client does it.
+bundle-test:
+	@test -f dist/holdfast.mcpb || { echo "there is no dist/holdfast.mcpb: run make release"; exit 1; }
+	HOLDFAST_BUNDLE="$(CURDIR)/dist/holdfast.mcpb" go test -count=1 -run TestAClientInstallsTheBundle ./e2e
+
+# The registry checks server.json, and dist/server.json when there is one,
+# against its published schema and its own rules. Nothing is published. If
+# the registry cannot be reached, this says so and does not fail.
+registry:
+	go run ./tools/bundle -validate
 
 shots: pages
 	cd docs/readme/src && npm ci --no-audit --no-fund && node shots.cjs ../../../pages

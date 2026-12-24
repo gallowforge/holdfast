@@ -7,4 +7,9 @@
 // (the one a release is about to publish, say), name it:
 //
 //	HOLDFAST_BIN=$PWD/bin/holdfast go test ./e2e
+//
+// One test installs the MCP bundle the way a client does. It builds a bundle
+// around the binary under test, or takes the one a release built:
+//
+//	HOLDFAST_BUNDLE=$PWD/dist/holdfast.mcpb go test -run Bundle ./e2e
 package e2e

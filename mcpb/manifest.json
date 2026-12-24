@@ -1,0 +1,59 @@
+{
+  "manifest_version": "0.3",
+  "name": "holdfast",
+  "display_name": "Holdfast",
+  "version": "0.2.2",
+  "description": "A memory for coding agents in which every fact carries a check that proves it.",
+  "long_description": "Every fact is stored with a check, and the check runs again before the agent is given the fact. What still holds comes back with its evidence. What has stopped being true comes back marked BROKEN, with what the check found instead. The facts live in a `.holdfast` folder inside the project you choose, as plain files meant to be committed.\n\nChecks read files inside the project and reach this machine by default. Anything wider needs a line a person wrote in the project's policy. There is no model, no account and no telemetry.",
+  "author": {
+    "name": "Ali Husain",
+    "url": "https://gallowforge.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gallowforge/holdfast.git"
+  },
+  "homepage": "https://gallowforge.dev/holdfast/",
+  "documentation": "https://github.com/gallowforge/holdfast/blob/main/docs/agents.md",
+  "support": "https://github.com/gallowforge/holdfast/issues",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/holdfast",
+    "mcp_config": {
+      "command": "${__dirname}/server/holdfast",
+      "args": ["mcp", "--dir", "${user_config.project}"],
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "remember",
+      "description": "Store a fact, with the check that proves it. A fact whose check fails is refused."
+    },
+    {
+      "name": "recall",
+      "description": "Return the facts that match a question, each proved again before it is returned."
+    },
+    {
+      "name": "verify",
+      "description": "Run the checks again now, for the facts named or for every fact."
+    },
+    {
+      "name": "retract",
+      "description": "Withdraw a fact that is wrong or no longer matters, with a reason."
+    }
+  ],
+  "keywords": ["memory", "agents", "facts", "checks", "proof"],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": ["darwin", "linux"]
+  },
+  "user_config": {
+    "project": {
+      "type": "directory",
+      "title": "Project folder",
+      "description": "The project this memory is about. Its facts are kept in a .holdfast folder inside it.",
+      "required": true
+    }
+  }
+}
