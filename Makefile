@@ -6,13 +6,17 @@
 # make pages      the live demo as a static site in pages/ (the engine as WebAssembly)
 # make shots      the README's pictures, captured from the running demo
 # make vuln       known vulnerabilities in the Go code and in the page's packages (needs the network)
+# make mutation   the mutation run: small changes to the code under internal/, each of which a test must notice
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
 TARGETS := linux/amd64 linux/arm64 darwin/arm64 darwin/amd64
+GREMLINS := github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.1
+# The share of mutants the tests must kill, in percent. The run fails below it.
+MUTATION_FLOOR ?= 95
 export CGO_ENABLED = 0
 
 .PHONY: all ui build test verify page-test fmt vet race cross sealed e2e leaks vuln pages \
-	release binaries bundle sums bundle-test registry shots
+	release binaries bundle sums bundle-test registry shots mutation
 .NOTPARALLEL:
 
 all: build
@@ -68,6 +72,18 @@ leaks:
 vuln:
 	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 	cd web && npm audit
+
+# Gremlins changes one small thing in the code under internal/ (a < into a <=,
+# an && into an ||), runs the tests that reach that line, and does so for every
+# such change it can make. A change no test notices is a gap in the tests.
+# docs/mutation-testing.md has the last result and every change that is left.
+# The tool is built into bin/ at a fixed version and is not a dependency of the
+# module. One of the changes makes a test of the store drop an empty .lock
+# file beside itself, which is removed again here.
+mutation:
+	GOBIN="$(CURDIR)/bin" go install $(GREMLINS)
+	nice -n 10 bin/gremlins unleash --workers 5 --threshold-efficacy $(MUTATION_FLOOR) \
+		--output bin/mutation.json ./internal; status=$$?; rm -f internal/store/.lock; exit $$status
 
 # The page on its own, with the engine compiled for the browser where the
 # server would be. wasm_exec.js is Go's loader and has to come from the Go
