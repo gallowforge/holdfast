@@ -537,6 +537,37 @@ func TestManyRequestsAtOnceEachGetExactlyOneAnswer(t *testing.T) {
 	s.silence()
 }
 
+// A client of the older revisions is asked to wait for the answer to its
+// handshake before it sends anything else. One that does not wait, and writes
+// its whole session at once, must still have its facts stored under the name
+// it gave: the handshake is answered in order, before the next message is
+// read, and no later request can overtake it.
+func TestAClientThatDoesNotWaitForTheHandshakeKeepsItsName(t *testing.T) {
+	const session = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"example-client","version":"1.0"}}}` + "\n" +
+		`{"jsonrpc":"2.0","method":"notifications/initialized"}` + "\n" +
+		`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"remember","arguments":{"claim":"Deploys go out on Fridays"}}}` + "\n"
+	// Many rounds: a server that starts on the second request before it has
+	// finished the first gets the order wrong only now and then.
+	for round := range 300 {
+		s := open(t)
+		s.write(session)
+		if first := s.next(); first.ID != "1" || first.Error != nil || !strings.Contains(string(first.Result), `"protocolVersion":"2025-11-25"`) {
+			t.Fatalf("round %d: the first answer is not the handshake's: %.200s", round, first.Line)
+		}
+		if second := s.next(); second.ID != "2" || second.Error != nil {
+			t.Fatalf("round %d: the second answer is not the call's: %.200s", round, second.Line)
+		}
+		all, err := s.store.Facts()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(all) != 1 || all[0].By != "example-client" {
+			t.Fatalf("round %d: stored %d facts, the first by %q; want one fact by \"example-client\"", round, len(all), all[0].By)
+		}
+		s.silence()
+	}
+}
+
 // FuzzServe feeds the server whatever bytes a client might write. Whatever
 // comes in, the server must not crash, must end cleanly when the input does,
 // and must write nothing but well-formed answers, at most one per line read.

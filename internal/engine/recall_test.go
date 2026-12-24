@@ -203,15 +203,20 @@ func TestRecallTrustsEvidenceYoungerThanHalfAMinute(t *testing.T) {
 		name  string
 		after time.Duration
 		rerun bool
+		// says is how the answer's line gives the age of its proof. Only a
+		// check that ran in this call is "just now": an answer used again
+		// says how old it is, however young.
+		says string
 	}{
-		{"in the same instant", 0, false},
-		{"a second later", time.Second, false},
-		{"just under half a minute later", Recent - time.Millisecond, false},
-		{"exactly half a minute later", Recent, true},
-		{"a minute later", time.Minute, true},
+		{"in the same instant", 0, false, "checked under 1s ago"},
+		{"a second later", time.Second, false, "checked 1s ago"},
+		{"four seconds later", 4 * time.Second, false, "checked 4s ago"},
+		{"just under half a minute later", Recent - time.Millisecond, false, "checked 29s ago"},
+		{"exactly half a minute later", Recent, true, "checked just now"},
+		{"a minute later", time.Minute, true, "checked just now"},
 		// A clock that was set back makes the evidence look like it is from
 		// the future. That is not "recent"; it is unknown, so the check runs.
-		{"with evidence dated after now", -time.Hour, true},
+		{"with evidence dated after now", -time.Hour, true, "checked just now"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -233,6 +238,13 @@ func TestRecallTrustsEvidenceYoungerThanHalfAMinute(t *testing.T) {
 			}
 			if v.Late {
 				t.Error("marked late, though nothing was waited for")
+			}
+			text := v.Text(b.clock.now())
+			if !strings.Contains(text, " · "+tc.says) {
+				t.Errorf("the answer reads:\n%s\nwant its proof marked %q", text, tc.says)
+			}
+			if strings.Contains(text, "checked just now") != tc.rerun {
+				t.Errorf("the answer reads:\n%s\n\"checked just now\" must stand there exactly when the check ran in this call (%v)", text, tc.rerun)
 			}
 		})
 	}

@@ -23,13 +23,27 @@ const (
 
 var (
 	seconds = regexp.MustCompile(`\b\d+s ago\b`)
+	checked = regexp.MustCompile(`\bchecked \d+s ago\b`)
 	colour  = regexp.MustCompile("\x1b\\[[0-9;]*m")
 	factID  = regexp.MustCompile(`^f-[a-z0-9]{6}$`)
 )
 
 // calm reads "3s ago" as "just now", so that a slow machine cannot fail a
-// test that compares whole lines.
-func calm(s string) string { return seconds.ReplaceAllString(s, "just now") }
+// test that compares whole lines. The age of a proof is the exception: only a
+// check that ran in the same call is "checked just now", and a proof shown as
+// last known says its age, so "checked 3s ago" is read as "checked under 1s
+// ago" and never as "just now".
+func calm(s string) string {
+	const young, held = "checked under 1s ago", "checked \x00"
+	s = strings.ReplaceAll(checked.ReplaceAllString(s, young), young, held)
+	return strings.ReplaceAll(seconds.ReplaceAllString(s, "just now"), held, young)
+}
+
+// known is a block as a command that ran no check shows it: the proof is the
+// last one, and its line gives its age.
+func known(block string) string {
+	return strings.ReplaceAll(block, "checked just now", "checked under 1s ago")
+}
 
 func provedText(v engine.View) string {
 	return "HOLDS     " + v.ID + "  " + goClaim + "\n" +
@@ -225,7 +239,7 @@ func TestAddingTheSameFactAgainStoresNothingNew(t *testing.T) {
 	d := project(t)
 	first := d.add(goClaim, goCheck)
 	got := d.ok("add", goClaim, "--check", goCheck)
-	if want := "Already remembered.\n" + provedText(first) + "\n"; calm(got.out) != want {
+	if want := "Already remembered.\n" + known(provedText(first)) + "\n"; calm(got.out) != want {
 		t.Errorf("the second add said:\n%s\nwant:\n%s", got.out, want)
 	}
 	var again struct {
@@ -390,16 +404,20 @@ func TestListShowsEveryFactWorstNewsFirst(t *testing.T) {
 	s := stocked(t)
 	got := s.ok("list")
 	want := "3 facts: 1 blocked, 1 unproven, 1 holds.\n\n" +
-		s.blockedText() + "\n" + noteText(s.note) + "\n" + provedText(s.proved) + "\n"
+		s.blockedText() + "\n" + noteText(s.note) + "\n" + known(provedText(s.proved)) + "\n"
 	if calm(got.out) != want {
 		t.Errorf("list said:\n%s\nwant:\n%s", got.out, want)
+	}
+	// A list runs no check, so it never says "checked just now".
+	if strings.Contains(got.out, "checked just now") {
+		t.Errorf("list ran no check and says one ran just now:\n%s", got.out)
 	}
 	// A broken fact is the first thing to know.
 	s.breakGo()
 	s.run("check")
 	got = s.ok("ls")
 	want = "3 facts: 1 broken, 1 blocked, 1 unproven.\n\n" +
-		brokenText(s.proved) + "\n" + s.blockedText() + "\n" + noteText(s.note) + "\n"
+		known(brokenText(s.proved)) + "\n" + s.blockedText() + "\n" + noteText(s.note) + "\n"
 	if calm(got.out) != want {
 		t.Errorf("list said:\n%s\nwant:\n%s", got.out, want)
 	}
@@ -494,7 +512,7 @@ func TestListAllAlsoShowsWhatWasWithdrawn(t *testing.T) {
 	withdrawn := "RETRACTED " + s.note.ID + "  Deploys go out on Fridays\n" + pad + "retracted just now by alex: we deploy every day now"
 
 	plain := s.ok("list")
-	if calm(plain.out) != "2 facts: 1 blocked, 1 holds.\n\n"+s.blockedText()+"\n"+provedText(s.proved)+"\n" {
+	if calm(plain.out) != "2 facts: 1 blocked, 1 holds.\n\n"+s.blockedText()+"\n"+known(provedText(s.proved))+"\n" {
 		t.Errorf("list still shows a withdrawn fact, or lost another:\n%s", plain.out)
 	}
 	all := s.ok("list", "--all")
@@ -794,7 +812,7 @@ func TestWhyShowsWhereAFactCameFromAndWhatItHasBeenThrough(t *testing.T) {
 
 	// A fact with a check shows the check, once, and each change of state.
 	got = s.ok("show", s.proved.ID)
-	want := provedText(s.proved) + "\n" + pad + "check: " + goCheck + "\n" + pad + "stored just now by alex · tags: build\n\nHistory\n"
+	want := known(provedText(s.proved)) + "\n" + pad + "check: " + goCheck + "\n" + pad + "stored just now by alex · tags: build\n\nHistory\n"
 	if !strings.HasPrefix(calm(got.out), want) {
 		t.Errorf("why said:\n%s\nwant it to begin:\n%s", got.out, want)
 	}

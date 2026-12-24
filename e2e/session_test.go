@@ -73,7 +73,8 @@ func TestAPersonAtTheCommandLine(t *testing.T) {
 }
 
 // An agent on the older revisions of the protocol, which begin with a
-// handshake: every released Claude Code, Cursor and Codex today.
+// handshake. The client is this test, which speaks revision 2025-11-25 and
+// gives its name as claude-code. No released agent client is run here.
 func TestAnAgentOverThePipe(t *testing.T) {
 	p := newProject(t)
 	a := p.serveAgent("claude-code")

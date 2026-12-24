@@ -97,7 +97,7 @@ const timedOutAdvice = "TIMED OUT: the check did not finish, so this is as last 
 
 func timedOutText(v engine.View) string {
 	return "TIMED OUT " + v.ID + "  " + v.Claim + "\n" +
-		pad + "not proved just now: the check did not finish in time · it held when last checked just now\n" +
+		pad + "not proved just now: the check did not finish in time · it held when last checked under 1s ago\n" +
 		pad + "check: " + v.Check
 }
 

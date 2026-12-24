@@ -66,7 +66,8 @@ var tools = []tool{
 		Name:  "recall",
 		Title: "Recall what holds",
 		Description: "Ask what is known before relying on memory. Returns the stored facts that match the query, and proves every fact that has a check again before returning it. " +
-			"HOLDS: the check passed just now. BROKEN: it was true once and the check now fails; do not rely on it. " +
+			"HOLDS: the check passed, and its line says when: \"checked just now\" if it ran in this call, or the age of an answer from the network or from a command that was under 30 seconds old and was used again (verify runs every check). " +
+			"BROKEN: it was true once and the check now fails; do not rely on it. " +
 			"TIMED OUT: the check did not finish, so the fact is as last known and is not proved. " +
 			"BLOCKED: the check was not allowed to run. UNPROVEN and STALE: notes with no check. " +
 			"An empty query lists everything, most urgent first.",

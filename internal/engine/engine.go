@@ -661,18 +661,28 @@ type Listed struct {
 	Note string `json:"note,omitempty"`
 }
 
-// Mark notes on a list the facts whose checks did not finish in the call that
-// just tried to prove them, so the list cannot show them as holding. It
-// returns how many there were.
+// Mark notes on a list what the call that just tried to prove its facts did.
+// A fact whose check did not finish in that call is marked late, so the list
+// cannot show it as holding. A fact whose check ran in it, and whose proof on
+// the list is the very answer that call got, is marked fresh, so its line
+// says "checked just now" as the call's own answer would. It returns how many
+// checks did not finish.
 func (l *Listed) Mark(proved []View) int {
 	late := map[string]bool{}
+	ran := map[string]time.Time{}
 	for _, v := range proved {
 		if v.Late {
 			late[v.ID] = true
 		}
+		if v.Fresh && v.CheckedAt != nil {
+			ran[v.ID] = *v.CheckedAt
+		}
 	}
 	for i := range l.Facts {
-		l.Facts[i].Late = late[l.Facts[i].ID]
+		v := &l.Facts[i]
+		v.Late = late[v.ID]
+		at, ok := ran[v.ID]
+		v.Fresh = ok && v.CheckedAt != nil && v.CheckedAt.Equal(at)
 	}
 	byAttention(l.Facts)
 	l.Counts = count(l.Facts)

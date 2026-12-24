@@ -160,7 +160,7 @@ Started in a folder with no store, the server still runs. `recall` answers that 
 With `--no-init` it creates nothing, and `remember` is refused:
 
 ```text
-there is no Holdfast store in ~/app yet, and this server was told not to create one. A person can create it: holdfast init
+there is no Holdfast store in /home/alex/app yet, and this server was told not to create one. A person can create it: holdfast init
 ```
 
 Use it for a server you configure globally, so that an agent does not leave a `.holdfast` folder in every folder it is opened in.
@@ -192,6 +192,7 @@ A client does not have to be told which to use. Each request is served the way i
 Things a client author should know:
 
 - Every request is handled as it arrives, so answers to calls sent at once may come back in a different order. Match them by `id`.
+- The handshake is the one exception: `initialize` is answered before the next message is read. A client should wait for that answer before it sends anything else. One that does not wait still gets the handshake's answer first, and what it stores is recorded under the name it gave in `initialize`.
 - A request that names a revision the server does not speak gets error `-32022`, with the list it does speak:
 
 ```json

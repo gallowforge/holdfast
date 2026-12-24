@@ -342,7 +342,7 @@ The totals and the TIMED OUT label are explained in [How it works](how-it-works.
 | `holdfast brief` | every check, always, with 20 seconds for all of them together |
 | `holdfast list`, `holdfast why`, `holdfast export` | none; they show each fact as last known |
 
-File checks cost almost nothing, so recall runs them every time. A network or command check waits on something outside Holdfast, so recall does not repeat one that answered within the last 30 seconds; the evidence line says so with `checked 14s ago` in place of `checked just now`. A BLOCKED fact is tried again on every recall, in case a person has allowed it since.
+File checks cost almost nothing, so recall runs them every time. A network or command check waits on something outside Holdfast, so recall does not repeat one that answered within the last 30 seconds; the evidence line says so with the age of the answer, such as `checked 14s ago`, in place of `checked just now`, which is kept for a check that ran in the call itself. A BLOCKED fact is tried again on every recall, in case a person has allowed it since.
 
 What counts is the age of the last answer, wherever it came from. A process that stays running (`holdfast mcp`, `holdfast serve`) has every answer it got. A single `holdfast recall` command knows only what is in `evidence.jsonl`, which is written less often than checks run (see [What evidence is recorded](#what-evidence-is-recorded)), so it runs most checks again.
 

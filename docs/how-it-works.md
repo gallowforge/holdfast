@@ -78,7 +78,7 @@ Holdfast never drops a broken fact by itself. It stays in view, at the top of `h
 ```console
 $ holdfast why f-9e5ar5
 HOLDS     f-9e5ar5  Postgres listens on port 5432
-          proof: localhost:5432 accepts connections · checked just now
+          proof: localhost:5432 accepts connections · checked 2s ago
           check: port localhost:5432
           stored 25m ago by alex · tags: db
 
@@ -233,7 +233,7 @@ BLOCKED   f-2bdk3r  The registry answers on 192.168.1.20
 BLOCKED: the check was not run, so this is neither proved nor disproved. Only a person can allow the check.
 ```
 
-Each line says how old its proof is. `checked just now` means the check ran during this call.
+Each line says how old its proof is. `checked just now` means the check ran during this call, and is written for nothing else. An answer that is used again gives its age, as the two network checks above do, down to `checked under 1s ago`. So does a command that runs no check, `holdfast list` or `holdfast why`. The ages in a fact's history, and the ledger page, count time as it passes and have no call to speak of: there `just now` is anything under five seconds old.
 
 ### 3. Sort
 
@@ -264,14 +264,14 @@ A call that runs out of its budget is different. The checks that had not finishe
 $ holdfast recall "tests pass" -n 9
 9 facts: 1 timed out, 8 hold.
 
-TIMED OUT f-7rr5yx  The auth tests pass
-          not proved just now: the check did not finish in time · it held when last checked 45s ago
-          check: cmd make test-auth
-HOLDS     f-dzxa8n  The export tests pass
-          proof: make test-export exited 0 · checked 5s ago
+TIMED OUT f-nccezj  The queue tests pass
+          not proved just now: the check did not finish in time · it held when last checked 57s ago
+          check: cmd make test-queue
+HOLDS     f-fkj6fp  The import tests pass
+          proof: make test-import exited 0 · checked just now
 ...
-HOLDS     f-4zh7gj  The storage tests pass
-          proof: make test-storage exited 0 · checked 5s ago
+HOLDS     f-np8ff3  The export tests pass
+          proof: make test-export exited 0 · checked just now
 
 TIMED OUT: the check did not finish, so this is as last known and is not proved. Run verify on it again, or confirm it yourself before relying on it.
 ```
@@ -300,7 +300,7 @@ The budgets are fixed. If a project has more slow checks than fit, check them by
 
 ```console
 $ holdfast init
-Created ~/app/.holdfast
+Created /home/alex/app/.holdfast
 
   facts.jsonl      the facts. Commit it, and everyone on the project shares them.
   evidence.jsonl   proof gathered on this machine. It stays out of git.

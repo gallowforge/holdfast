@@ -46,7 +46,7 @@ $ holdfast add "Go is pinned to 1.25" --check 'contains go.mod "go 1.25"'
 Not stored: the check fails right now, so this is not a fact yet: go.mod does not contain "go 1.25". Correct the claim or the check; or, to record that something is not so, start the check with "not".
 $ holdfast add "Go is pinned to 1.24" --check 'contains go.mod "go 1.24"'
 Stored, and proved just now.
-HOLDS     f-w63mj6  Go is pinned to 1.24
+HOLDS     f-4p56k9  Go is pinned to 1.24
           proof: go.mod contains "go 1.24" (line 3) · checked just now
 ```
 
@@ -72,16 +72,16 @@ A memory that runs checks must not become a way to read your disk or probe your 
 
 ## Shared facts, local proof
 
-The facts live in `.holdfast/facts.jsonl`, a plain file meant to be committed, so a team and every agent it uses share what is known about the project; two branches that each add facts merge without conflicts. The proof lives beside it in `evidence.jsonl`, which stays out of git, because proof is about one machine at one moment. On a fresh clone every fact arrives unchecked and is proved again there. In this project two facts hold on the machine that stored them:
+The facts live in `.holdfast/facts.jsonl`, a plain file meant to be committed, so a team and every agent it uses share what is known about the project; two branches that each add facts merge without conflicts. The proof lives beside it in `evidence.jsonl`, which stays out of git, because proof is about one machine at one moment. On a fresh clone every fact arrives unchecked and is proved again there. In this project two facts hold on the machine that stored them. `holdfast list` runs no check, so each line gives the age of its last proof:
 
 ```console
 $ holdfast list
 2 facts: 2 hold.
 
-HOLDS     f-xe2dvb  The app reads its database address from .env
-          proof: .env contains "DATABASE_URL=" (line 2) · checked just now
-HOLDS     f-nbsfqw  Go is pinned to 1.24
-          proof: go.mod contains "go 1.24" (line 3) · checked just now
+HOLDS     f-ye3tbs  Go is pinned to 1.24
+          proof: go.mod contains "go 1.24" (line 3) · checked 5s ago
+HOLDS     f-rr33j9  The app reads its database address from .env
+          proof: .env contains "DATABASE_URL=" (line 2) · checked 8s ago
 ```
 
 `.env` is ignored by git, so a clone of the repository has the facts and not the file. The same two facts, proved again in the clone:
@@ -90,10 +90,10 @@ HOLDS     f-nbsfqw  Go is pinned to 1.24
 $ holdfast check
 Proved again just now. 2 facts: 1 broken, 1 holds.
 
-BROKEN    f-xe2dvb  The app reads its database address from .env
+BROKEN    f-rr33j9  The app reads its database address from .env
           proof failed: .env does not exist · checked just now
           check: contains .env DATABASE_URL=
-HOLDS     f-nbsfqw  Go is pinned to 1.24
+HOLDS     f-ye3tbs  Go is pinned to 1.24
           proof: go.mod contains "go 1.24" (line 3) · checked just now
 
 BROKEN: this was true once and is not now. Do not rely on it. If you find out what is true now, remember that with replaces set to the old id.
@@ -148,7 +148,7 @@ Store that as a fact, together with the check that proves it:
 ```console
 $ holdfast add "Go is pinned to 1.24" --check 'contains go.mod "go 1.24"'
 Stored, and proved just now.
-HOLDS     f-w63mj6  Go is pinned to 1.24
+HOLDS     f-4p56k9  Go is pinned to 1.24
           proof: go.mod contains "go 1.24" (line 3) · checked just now
 ```
 
@@ -159,7 +159,7 @@ $ printf 'module example.com/atlas\n\ngo 1.25\n' > go.mod
 $ holdfast recall "which go version do we use"
 1 fact: 1 broken.
 
-BROKEN    f-w63mj6  Go is pinned to 1.24
+BROKEN    f-4p56k9  Go is pinned to 1.24
           proof failed: go.mod does not contain "go 1.24" · checked just now · it last held just now
           check: contains go.mod "go 1.24"
 
@@ -169,15 +169,15 @@ BROKEN: this was true once and is not now. Do not rely on it. If you find out wh
 Store what is true now, in place of the old fact (your id will differ; use the one `recall` printed):
 
 ```console
-$ holdfast add "Go is pinned to 1.25" --check 'contains go.mod "go 1.25"' --replaces f-w63mj6
+$ holdfast add "Go is pinned to 1.25" --check 'contains go.mod "go 1.25"' --replaces f-4p56k9
 Stored, and proved just now.
-HOLDS     f-gnr74k  Go is pinned to 1.25
+HOLDS     f-vjd644  Go is pinned to 1.25
           proof: go.mod contains "go 1.25" (line 3) · checked just now
 $ holdfast list
 1 fact: 1 holds.
 
-HOLDS     f-gnr74k  Go is pinned to 1.25
-          proof: go.mod contains "go 1.25" (line 3) · checked just now
+HOLDS     f-vjd644  Go is pinned to 1.25
+          proof: go.mod contains "go 1.25" (line 3) · checked 4s ago
 ```
 
 ### Give it to your agent
@@ -233,7 +233,7 @@ The longer account is in [docs/how-it-works.md](docs/how-it-works.md).
 
 | Suite | Count | Command |
 | --- | --- | --- |
-| Go tests, with the race detector | 1,615 test cases, all passing, none skipped: 493 test functions with 578 named sub-cases, and 5 fuzz targets whose 539 seed inputs run as cases | `make race` |
+| Go tests, with the race detector | 1,620 test cases, all passing, none skipped: 494 test functions with 582 named sub-cases, and 5 fuzz targets whose 539 seed inputs run as cases | `make race` |
 | Fuzz targets | 5: the check grammar and its word splitting, the MCP transport and its line reader, and the web API's dispatcher | `go test -fuzz=FuzzParseCheck ./internal/fact` |
 | The page | 37 tests in 4 files, and a typecheck: its reading of statuses, ages and evidence, and the check grammar it shows, guarded against drifting from the engine's | `make page-test` |
 | End to end | 5 scenarios against the binary that ships: a person at the command line, an agent over the pipe with and without a handshake, facts travelling through `git clone` while the proof stays home, and the ledger answering only its own page | `make e2e` |

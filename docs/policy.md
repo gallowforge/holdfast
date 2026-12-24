@@ -134,7 +134,7 @@ The same two rules are what apply when the policy file is missing, and when it i
 
 ```console
 $ holdfast policy
-~/app/.holdfast/policy
+/home/alex/app/.holdfast/policy
 
 # Holdfast policy: what checks may touch.
 ...
@@ -260,7 +260,7 @@ HOLDS     f-ty467c  The module is atlas
 
 ```console
 $ holdfast trust
-~/app/.holdfast/policy allows checks to:
+/home/alex/app/.holdfast/policy allows checks to:
 
   read files in     .
   read files in     ../shared

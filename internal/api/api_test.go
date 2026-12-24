@@ -486,12 +486,20 @@ func TestRecallProvesWhatItReturnsAndShowsTheAgentsText(t *testing.T) {
 		t.Errorf("matched %v of %v known, want 1 of 3", got["matched"], got["known"])
 	}
 	// The text is the very block an agent is given for the same question.
-	want, err := p.api.Engine.Recall(context.Background(), "port api", 0)
+	// Asking the engine a second time shows it with one difference: the
+	// port's answer is now under half a minute old, so the second call uses
+	// it again, and its line gives the proof's age where the first call,
+	// which ran the check, says "checked just now".
+	again, err := p.api.Engine.Recall(context.Background(), "port api", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got["text"] != want.Text(p.clock.now()) {
-		t.Errorf("text =\n%s\nwant what the agent reads:\n%s", got["text"], want.Text(p.clock.now()))
+	second := again.Text(p.clock.now())
+	if strings.Count(second, "checked under 1s ago") != 1 || strings.Contains(second, "checked just now") {
+		t.Errorf("a second recall in the same instant reads:\n%s\nwant its proof marked as used again", second)
+	}
+	if want := strings.Replace(second, "checked under 1s ago", "checked just now", 1); got["text"] != want {
+		t.Errorf("text =\n%s\nwant what the agent reads:\n%s", got["text"], want)
 	}
 	if text, _ := got["text"].(string); !strings.Contains(text, "BROKEN") || !strings.Contains(text, port.ID) {
 		t.Errorf("the text does not show the broken fact:\n%s", text)

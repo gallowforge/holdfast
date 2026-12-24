@@ -43,6 +43,27 @@ func TestAFactAsText(t *testing.T) {
 				"          proof: localhost:8080 accepts connections · checked just now",
 		},
 		{
+			"one whose check ran in this call and took a while",
+			View{ID: "f-abc234", Claim: "The API listens on port 8080", Status: fact.Holds,
+				Detail: "localhost:8080 accepts connections", CheckedAt: ago(7 * time.Second), Fresh: true},
+			"HOLDS     f-abc234  The API listens on port 8080\n" +
+				"          proof: localhost:8080 accepts connections · checked just now",
+		},
+		{
+			"one whose proof from three seconds ago is used again",
+			View{ID: "f-abc234", Claim: "The API listens on port 8080", Status: fact.Holds,
+				Detail: "localhost:8080 accepts connections", CheckedAt: ago(3 * time.Second)},
+			"HOLDS     f-abc234  The API listens on port 8080\n" +
+				"          proof: localhost:8080 accepts connections · checked 3s ago",
+		},
+		{
+			"one whose proof from the same instant is used again",
+			View{ID: "f-abc234", Claim: "The API listens on port 8080", Status: fact.Holds,
+				Detail: "localhost:8080 accepts connections", CheckedAt: ago(0)},
+			"HOLDS     f-abc234  The API listens on port 8080\n" +
+				"          proof: localhost:8080 accepts connections · checked under 1s ago",
+		},
+		{
 			"one that broke",
 			View{ID: "f-abc234", Claim: "The API listens on port 8080", Status: fact.Broken, Check: "port localhost:8080",
 				Detail: refusedDetail, CheckedAt: ago(12 * time.Second), Since: ago(12 * time.Second), Held: ago(3 * time.Hour)},

@@ -45,7 +45,7 @@ func (v View) Text(now time.Time) string {
 	if v.TimedOut() {
 		last := ""
 		if v.CheckedAt != nil {
-			last = " · it held when last checked " + fact.Ago(now, *v.CheckedAt)
+			last = " · it held when last checked " + v.checkedAgo(now)
 		}
 		line("not proved just now: the check did not finish in time%s", last)
 		line("check: %s", v.Check)
@@ -54,9 +54,9 @@ func (v View) Text(now time.Time) string {
 
 	checked := ""
 	if v.CheckedAt != nil {
-		checked = " · checked " + fact.Ago(now, *v.CheckedAt)
+		checked = " · checked " + v.checkedAgo(now)
 		if v.Late {
-			checked = " · last checked " + fact.Ago(now, *v.CheckedAt) + "; the check did not finish in time just now"
+			checked = " · last checked " + v.checkedAgo(now) + "; the check did not finish in time just now"
 		}
 	}
 	switch v.Status {
@@ -95,6 +95,23 @@ func (v View) Text(now time.Time) string {
 		}
 	}
 	return strings.TrimRight(b.String(), "\n")
+}
+
+// checkedAgo says how old the proof of a fact is. "just now" is kept for a
+// check that ran during this call. Proof that is used again, or shown as last
+// known, gives its age however young it is, so that "checked just now" never
+// stands beside an answer this call did not get for itself.
+func (v View) checkedAgo(now time.Time) string {
+	if v.Fresh {
+		return "just now"
+	}
+	switch d := now.Sub(*v.CheckedAt); {
+	case d < time.Second:
+		return "under 1s ago"
+	case d < time.Minute:
+		return fmt.Sprintf("%ds ago", int(d/time.Second))
+	}
+	return fact.Ago(now, *v.CheckedAt)
 }
 
 // age writes a duration the way a person would say how old something is.

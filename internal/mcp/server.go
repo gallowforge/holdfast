@@ -211,6 +211,15 @@ func (s *Server) accept(ctx context.Context, wg *sync.WaitGroup, line []byte) {
 		s.notified(req)
 		return
 	}
+	if req.Method == "initialize" {
+		// The handshake is answered in order, before the next message is
+		// read. A client is asked to wait for this answer, and one that does
+		// not must still have its calls stored under the name it gives here,
+		// so no later request may be started first.
+		result, rerr := s.handle(ctx, req)
+		s.reply(req.ID, result, rerr)
+		return
+	}
 
 	ctx, cancel := context.WithCancel(ctx)
 	key := string(req.ID)
