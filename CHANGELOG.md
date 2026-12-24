@@ -9,6 +9,7 @@
 - **The `recall` tool tells the agent how to read the line.** Its description said HOLDS means the check passed just now. It now says that the line gives the time, and that an answer from the network or from a command may be up to 30 seconds old, and names `verify` as the tool that runs every check.
 - **A client that sends its first calls without waiting for the handshake keeps its name.** Requests are handled as they arrive, so a call written right behind `initialize` could be stored before the client's name was known, with no author. `initialize` is now answered before the next message is read: its answer comes first, and what follows is stored under the name the client gave.
 - **The documents show full paths where the tool prints them.** Four sessions in `docs/` showed `~/app` where `holdfast init`, `holdfast policy`, `holdfast trust` and the server print the whole path. They are recorded again, and every session that shows a list is recorded with its real ages.
+- **The README's first picture is taken again.** In the demo, the page proves every fact and then asks the question, so the answer on the right uses the page's own proof again. It now reads `checked under 1s ago` where it read `checked just now`. The other pictures came out byte for byte the same.
 - **A test comment says only what the test shows.** It named three agent clients as speaking the older protocol revisions. The test's client is the test itself; no released client is run.
 
 ## 0.2.0
