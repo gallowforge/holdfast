@@ -90,7 +90,9 @@ Nothing here needs root or a container, and the tests open no connection beyond 
 | The MCP bundle | Unpacked and started the way a client does it. | `make release bundle-test` |
 | Mutation testing | Small changes to the code under `internal/`, each of which a test must notice. Tests written for it are in `mutation_test.go`. | `make mutation` |
 
-`make mutation` builds Gremlins v0.10.1 into `bin/`, takes about five minutes, and fails when fewer than 95% of the mutants are killed. [docs/mutation-testing.md](docs/mutation-testing.md) has the last result and the reason for every mutant that is left. When a change adds logic, run it, and either kill what survives in your lines or add the reason to that page.
+`make mutation` builds Gremlins v0.10.1 into `.mutation/`, takes about five minutes, and fails when fewer than 95% of the mutants are killed. [docs/mutation-testing.md](docs/mutation-testing.md) has the last result and the reason for every mutant that is left. When a change adds logic, run it, and either kill what survives in your lines or add the reason to that page.
+
+**A changed step can delete files.** The run executes code that nobody has read, with your rights. So it happens in a sandbox, [scripts/mutation-sandbox.sh](scripts/mutation-sandbox.sh): the file system is read-only, `/tmp` and every home folder are private and empty, there is no network, and the one folder it can change is a copy of the clone in `.mutation/tree/`. That needs Linux with bubblewrap installed. Where there is no sandbox, macOS included, `make mutation` refuses to start; run the `mutation` workflow in your fork instead. Do not run Gremlins without the sandbox.
 
 `make registry` asks the MCP Registry whether it would accept `server.json`, and `make vuln` asks for known vulnerabilities. Both need the network, and `make registry` says so and passes when the registry cannot be reached.
 

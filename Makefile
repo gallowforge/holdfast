@@ -13,10 +13,13 @@ TARGETS := linux/amd64 linux/arm64 darwin/arm64 darwin/amd64
 GREMLINS := github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.1
 # The share of mutants the tests must kill, in percent. The run fails below it.
 MUTATION_FLOOR ?= 95
+# The packages it changes, and the one mutant to run when it should not be all of them.
+MUTATION_SCOPE ?= ./internal
+MUTANT ?=
 export CGO_ENABLED = 0
 
 .PHONY: all ui build test verify page-test fmt vet race cross sealed e2e leaks vuln pages \
-	release binaries bundle sums bundle-test registry shots mutation
+	release binaries bundle sums bundle-test registry shots mutation sandbox
 .NOTPARALLEL:
 
 all: build
@@ -32,7 +35,7 @@ test: vet race page-test
 # Each target below is one step of .github/workflows/ci.yml, and verify is all
 # of them in CI's order. What CI adds is the Go tests on macOS and on the
 # oldest Go that go.mod allows.
-verify: build page-test fmt vet race cross sealed e2e release bundle-test registry pages leaks
+verify: build page-test fmt vet race cross sealed e2e release bundle-test registry pages leaks sandbox
 	@echo "verify: every check passed"
 
 page-test:
@@ -73,24 +76,30 @@ vuln:
 	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 	cd web && npm audit
 
+# Shows that a changed step cannot get out of the sandbox `make mutation` runs in. Status 77: no sandbox can be made
+# on this machine, so there is nothing to test, and `make mutation` refuses to start.
+sandbox:
+	@scripts/mutation-sandbox-test.sh || test $$? -eq 77
+
 # Gremlins changes one small thing in the code under internal/ (a < into a <=,
 # an && into an ||), runs the tests that reach that line, and does so for every
 # such change it can make. A change no test notices is a gap in the tests.
 # docs/mutation-testing.md has the last result and every change that is left.
-# The tool is built into bin/ at a fixed version and is not a dependency of the
-# module. One of the changes makes a test of the store drop an empty .lock
-# file beside itself, which is removed again here.
+# The tool is built into .mutation/ at a fixed version and is not a dependency
+# of the module.
 #
 # A change can turn a loop that ends into one that does not, so every run of
 # the tests is held: to two minutes at most, and to 2 GB of memory, with Go's
 # own collector told to stay under 1 GiB. A change that is cut off that way is
 # listed as timed out or as errored, never as killed.
+# A changed step can delete files, so Gremlins only ever runs through scripts/mutation-sandbox.sh.
 mutation:
-	GOBIN="$(CURDIR)/bin" go install $(GREMLINS)
-	GOMEMLIMIT=1GiB nice -n 10 bin/gremlins unleash --workers 3 \
+	GOBIN="$(CURDIR)/.mutation/bin" go install $(GREMLINS)
+	scripts/mutation-sandbox.sh --read .mutation/bin --read "$$(go env GOROOT)" --read "$$(go env GOMODCACHE)" \
+		env PATH="$$(go env GOROOT)/bin:$$PATH" GOMODCACHE="$$(go env GOMODCACHE)" CGO_ENABLED="$$(go env CGO_ENABLED)" \
+		GOPROXY=off GOFLAGS=-buildvcs=false GOMEMLIMIT=1GiB nice -n 10 .mutation/bin/gremlins unleash --workers 3 \
 		--timeout-coefficient 5 --timeout-max 2m --test-memory-limit 2G \
-		--threshold-efficacy $(MUTATION_FLOOR) \
-		--output bin/mutation.json ./internal; status=$$?; rm -f internal/store/.lock; exit $$status
+		$(if $(MUTANT),--mutant '$(MUTANT)',--threshold-efficacy $(MUTATION_FLOOR) --output .mutation/mutation.json) $(MUTATION_SCOPE)
 
 # The page on its own, with the engine compiled for the browser where the
 # server would be. wasm_exec.js is Go's loader and has to come from the Go
