@@ -300,6 +300,7 @@ func (o *OS) Run(ctx context.Context, argv []string, maxOut int) (int, []byte, e
 	cmd.Stdout, cmd.Stderr = out, out
 	cmd.WaitDelay = 2 * time.Second
 	ownGroup(cmd) // so a timeout also stops whatever the command started
+	defer dieWithUs(cmd)()
 	err := cmd.Run()
 	var ee *exec.ExitError
 	switch {

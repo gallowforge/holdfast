@@ -1,7 +1,10 @@
 # Changelog
 
-Not released yet. The binary is unchanged.
+## 0.2.3
 
+A command that a check runs ends together with Holdfast on Linux, even when Holdfast is killed. Facts, checks, the store and the agent's four tools are unchanged.
+
+- **A killed Holdfast no longer leaves a command running on Linux.** A cancelled call and a timeout already stopped the command of a check. When Holdfast itself was ended with a signal it cannot catch, the command ran on alone. The kernel now ends it. This covers the command itself, not a program it started in turn, and macOS has no such signal.
 - **There is a CONTRIBUTING.md.** It has the first change step by step, where things are in the repository, how the tests are organised, what CI runs, and what a change needs before it is merged.
 - **The tests are themselves tested.** `make mutation` changes the code under `internal/` in 1,326 small ways, one at a time, and runs the tests against each. The first run found 55 changes that no test noticed and that mattered. 36 new test cases close them, and `docs/mutation-testing.md` gives the result and the reason for each of the 42 changes that are left, none of which a test could see. A workflow runs it every week and fails when fewer than 95% are noticed.
 

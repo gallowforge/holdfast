@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://gallowforge.dev/holdfast/",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/gallowforge/holdfast/releases/download/v0.2.2/holdfast.mcpb",
-      "version": "0.2.2",
+      "identifier": "https://github.com/gallowforge/holdfast/releases/download/v0.2.3/holdfast.mcpb",
+      "version": "0.2.3",
       "transport": {
         "type": "stdio"
       }
